@@ -1,0 +1,29 @@
+# LaTeX编译产物
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.pdf
+*.synctex.gz
+*.toc
+*.bcf
+*.run.xml
+*.dvi
+
+# 构建目录
+build/
+.tmp_pdftext/
+tmp_rendered_pdf/
+
+# 临时文件和缓存
+.vscode/
+*.bak
+*.swp
+*~
+
+# macOS和Windows系统文件
+.DS_Store
+Thumbs.db

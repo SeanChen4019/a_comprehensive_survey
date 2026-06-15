@@ -1,0 +1,172 @@
+﻿\documentclass[lettersize,journal]{IEEEtran}
+\usepackage{amsmath,amsfonts}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage{stfloats}
+\usepackage{url}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{cite}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue]{hyperref}
+\hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
+
+\begin{document}
+
+\title{Wireless Data Representations for Spectrum Analysis: Task Evidence, Performance Boundaries, and Design Guidelines}
+
+\author{Sixiang Chen, Hang Yang, Ming Xu, Yuhan Shuai, Wanning Chen, and Fuhui Zhou,~\IEEEmembership{Member,~IEEE}
+\thanks{This manuscript is a draft prepared for IEEE Network style revision.}}
+
+\maketitle
+
+\begin{abstract}
+Intelligent spectrum management is moving from channel occupancy detection toward a broader understanding of signals, devices, protocols, and electromagnetic situations. In this process, the received waveform is not used by a learning model in an abstract form. It is first represented as raw In-phase/Quadrature (I/Q) samples, Power Spectral Density (PSD), covariance matrices, spectrograms, image-like encodings, graph structures, statistical features, or knowledge-guided descriptors. Each representation preserves different physical evidence and suppresses different nuisance factors. This article reviews wireless data representations for four representative spectrum analysis tasks: spectrum sensing, Automatic Modulation Classification (AMC), wireless technology classification, and Radio Frequency Fingerprint Identification (RFFI). Fifteen representative papers from major IEEE journals and conferences are discussed. The main message is simple. No representation is uniformly optimal. A representation is effective only when its preserved evidence matches the task objective and the operating boundary.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Spectrum analysis, data representation, spectrum sensing, automatic modulation classification, wireless technology classification, radio frequency fingerprint identification.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{I}{ntelligent} spectrum management has become a key function for future wireless networks. Spectrum access must be decided in dense and dynamic environments. Machine learning has therefore been introduced into dynamic spectrum management \cite{zhou2019dynamic}. The scope has also been extended toward spectrum cognition, where signals, devices, protocols, and situations are expected to be understood jointly \cite{zhang2025spectrumcognition}. These functions are often described as intelligent spectrum analysis.
+
+However, different spectrum analysis tasks do not require the same evidence. Spectrum sensing mainly requires energy, occupancy, and correlation evidence. AMC requires amplitude, phase, symbol transition, and constellation evidence. Wireless technology classification requires bandwidth, burst structure, frame pattern, and time-frequency occupancy evidence. RFFI requires weak hardware impairments and must suppress stronger channel effects. The same received signal must therefore be organized in different ways before it is useful.
+
+This article reviews spectrum analysis from the perspective of data representation. The focus is placed on what is exposed by each representation, what is compressed, and where the reported advantage may fail. The paper is organized as shown in Fig.~\ref{fig:framework}. Section II summarizes major representation types. Section III reviews task-specific evidence and representative results. Section IV discusses performance boundaries. Section V gives design guidelines and open issues.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{introduction.png}
+\caption{Reserved overview figure. The final version should show the link from received waveform to data representations, spectrum analysis tasks, and performance boundaries.}
+\label{fig:framework}
+\end{figure*}
+
+\section{Wireless Data Representations}
+Wireless representations can be grouped by the signal evidence that is retained. The groups are not exclusive. A practical system may combine several forms.
+
+\subsection{Raw I/Q Samples}
+Raw I/Q samples are obtained from the complex baseband signal. Amplitude, phase, time order, transient behavior, and receiver-side distortions are retained. Very little preprocessing is required. DeepSense used unprocessed baseband samples for real-time wideband sensing and reported about 98 percent precision, 97 percent recall, and 0.61 ms FPGA latency \cite{uvaydov2021deepsense}. This result shows why I/Q is attractive for hardware-constrained sensing.
+
+The weakness is also clear. Noise, channel fading, timing offset, carrier frequency offset, and hardware distortion are mixed in one sequence. The model must separate these factors by learning. In AMC, this problem was reflected by MSNet, where the same modulation class showed large I/Q differences under different SNR levels \cite{zhang2022msnet}. Raw I/Q is therefore complete, but it is not always clean.
+
+\subsection{Frequency and Correlation Representations}
+FFT and PSD representations expose energy distribution, bandwidth, occupied frequency locations, and spectral leakage. Phase and fine time evolution are compressed. This is often acceptable for sensing. Spectrum Transformer used wideband PSD segments and multi-head self-attention to learn both in-band spectral features and inter-band occupancy correlations \cite{zhang2024spectrumtransformer}. This design matched wideband conditions where power leakage and carrier aggregation cause cross-band dependence.
+
+Correlation representations are another frequency-related form. Deep CM-CNN used a sample covariance matrix as the CNN input for spectrum sensing \cite{liu2019deepcmcnn}. The covariance matrix preserves second-order correlation evidence. It can improve low-SNR sensing, but it also requires reliable covariance estimation and enough samples.
+
+\subsection{Time-Frequency and Image-Like Representations}
+Spectrograms are usually produced by short-time Fourier transform. They expose temporal changes of spectral components. They are useful when the signal is non-stationary. In LoRa RFFI, a spectrogram was shown to be more effective than I/Q and FFT because the chirp waveform has a clear time-frequency trajectory \cite{shen2021lorajsac}. Similar ideas are used in spectrum sensing. Real 3.5 GHz band spectrograms were classified for spectrum sensing in \cite{lees2019spectrogramsensing}.
+
+Image-like representations can also be built from I/Q sequences. GAF-MAE transformed time series into Gramian Angular Field images and then used masked autoencoder pretraining \cite{shi2024gafmae}. The representation preserved pairwise temporal relations in an image form. It also allowed the use of mature visual self-supervised learning. The cost is conversion overhead and a larger input tensor.
+
+\subsection{Graph, Statistical, and Knowledge-Guided Representations}
+Graph representations are built by mapping samples or local signal structures to nodes and edges. DeepSIG used sequence, image, and graph branches in one framework \cite{qiu2024deepsig}. The fused representation achieved better performance than single-view inputs. This result indicates that one representation often exposes only part of the available evidence.
+
+Statistical representations summarize the waveform through moments, cumulants, cyclic features, or tailored descriptors. In OFDM-based RFFI, an SQ representation was designed after the corrected OFDM signal was transformed into the frequency domain \cite{he2023rffihtvd}. Residual channel, CFO, and phase effects were modeled as multiplicative subcarrier interference. Quotient relations between neighboring subcarriers were then used to suppress common distortions. This representation was effective, but it was tied to the OFDM model.
+
+\begin{table*}[!t]
+\centering
+\caption{Representative data representations and their task evidence.}
+\label{tab:representations}
+\begin{tabular}{p{0.16\textwidth} p{0.25\textwidth} p{0.25\textwidth} p{0.22\textwidth}}
+\toprule
+Representation & Preserved evidence & Compressed evidence & Typical boundary \\
+\midrule
+Raw I/Q & amplitude, phase, time order, transients & no explicit spectral or semantic structure & noise, channel, CFO, receiver mismatch \\
+PSD/FFT & energy, bandwidth, spectral shape, occupancy & phase, short transients & frequency resolution, leakage, preprocessing cost \\
+Covariance matrix & second-order correlation & waveform details and phase trajectory & sample support and estimation quality \\
+Spectrogram & time-frequency trajectory and local texture & exact phase and window-free timing & STFT setting, CFO, time-frequency resolution \\
+Image/graph & pairwise or relational structure & original sequence order may be distorted & mapping rule and conversion cost \\
+Statistical/SQ & stable descriptors and distortion-aware features & fine waveform detail & signal model and observation length \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Task-Oriented Evidence and Results}
+The same representation should not be ranked without a task. A useful question is first asked. What evidence is needed by this task?
+
+\subsection{Spectrum Sensing}
+Spectrum sensing asks whether a band or a time-frequency region is occupied. Energy and correlation evidence are usually sufficient. DeepSense showed that raw I/Q can support real-time sensing when hardware latency is a strict constraint \cite{uvaydov2021deepsense}. Spectrum Transformer showed that PSD is effective when wideband inter-band dependence must be learned \cite{zhang2024spectrumtransformer}. Deep CM-CNN showed that covariance matrices can support low-SNR sensing because correlation evidence is emphasized \cite{liu2019deepcmcnn}. The 3.5 GHz spectrogram study showed that time-frequency images can support real-world sensing with low detection time \cite{lees2019spectrogramsensing}.
+
+These works indicate that sensing representations should be selected by the sensing target. I/Q is suitable when latency is dominant. PSD is suitable when wideband occupancy structure is needed. Covariance matrices are suitable when correlation evidence is more stable than raw samples. Spectrograms are suitable when non-stationary emissions must be localized.
+
+\subsection{Automatic Modulation Classification}
+AMC requires modulation evidence. Amplitude-phase evolution, symbol transitions, constellation geometry, and pulse shaping information must be retained. Signal processing-based deep learning was used for blind symbol decoding and modulation classification in \cite{hanna2022signal}. MSNet showed that multi-scale feature extraction is required because I/Q waveforms vary strongly with SNR \cite{zhang2022msnet}. GAF-MAE showed that image-like self-supervised representation learning can reduce label dependence \cite{shi2024gafmae}. DeepSIG showed that sequence, image, and graph representations can be fused to improve radio signal classification \cite{qiu2024deepsig}.
+
+The AMC evidence is therefore richer than energy evidence. Raw I/Q is valuable because phase and time structure are preserved. Image-like representations are valuable when visual pretraining or texture extraction can be used. Multi-view fusion is valuable when one view hides useful evidence. The boundary is also clear. More expressive representations require more data, more computation, or stronger regularization.
+
+\subsection{Wireless Technology Classification}
+Wireless technology classification is not identical to AMC. A technology may be identified by bandwidth, frame length, burst pattern, guard interval, pilot pattern, and time-frequency occupancy. WiST ID used Stockwell-transform time-frequency images for large-scale wireless standard technology identification \cite{behura2020wistid}. This representation was suitable because technology classes differ in spectral and temporal structures. Distributed low-cost sensing was studied in \cite{rajendran2018lowcost}. Time-domain amplitude-phase sequences and averaged magnitude FFT features were considered. The study showed the tension between classification accuracy and sensor communication cost.
+
+This task therefore favors representations that expose protocol-level structure. Time-frequency images are useful when the waveform class has characteristic bursts or spectral shape. Averaged FFT or PSD features are useful when low-cost sensors cannot upload long I/Q streams. The performance boundary is not only SNR. It also includes sensing cost, backhaul rate, and device heterogeneity.
+
+\subsection{Radio Frequency Fingerprint Identification}
+RFFI is used to identify transmitters by hardware impairments. The desired evidence is weak. Channel and synchronization effects are often stronger. The representation must therefore preserve device-related impairment and suppress environment-related distortion.
+
+In LoRa RFFI, I/Q, FFT, and spectrogram inputs were compared \cite{shen2021lorajsac}. The spectrogram was more effective because LoRa chirp spread spectrum has a clear time-frequency trajectory. However, CFO drift was also exposed by the spectrogram. Compensation was required before stable RFFI could be obtained. In OFDM-based RFFI, SQ features were proposed for hybrid time-varying distortions \cite{he2023rffihtvd}. The frequency-domain quotient operation reduced common multiplicative distortion while preserving device-related differences. The wireless channel was further shown to be a major boundary in \cite{alshawabka2020exposing}. Raw I/Q features may learn the channel instead of the radio fingerprint. Equalized I/Q can reduce this risk.
+
+\begin{table*}[!t]
+\centering
+\caption{Task-oriented use of the selected fifteen references.}
+\label{tab:papers}
+\begin{tabular}{p{0.15\textwidth} p{0.29\textwidth} p{0.22\textwidth} p{0.24\textwidth}}
+\toprule
+Task & Main references & Representation evidence & Boundary emphasized \\
+\midrule
+Background & \cite{zhou2019dynamic,zhang2025spectrumcognition} & intelligent spectrum management and cognition & system scope and semantic understanding \\
+Spectrum sensing & \cite{uvaydov2021deepsense,zhang2024spectrumtransformer,liu2019deepcmcnn,lees2019spectrogramsensing} & I/Q, PSD, covariance matrix, spectrogram & latency, low SNR, wideband dependence, labeling \\
+AMC & \cite{hanna2022signal,zhang2022msnet,shi2024gafmae,qiu2024deepsig} & I/Q, signal-processing features, GAF image, graph/fusion & SNR, sample size, architecture match \\
+Technology classification & \cite{behura2020wistid,rajendran2018lowcost} & Stockwell image, amplitude-phase, averaged FFT & sensor cost, backhaul, closed-set classes \\
+RFFI & \cite{shen2021lorajsac,he2023rffihtvd,alshawabka2020exposing} & spectrogram, SQ, equalized I/Q & CFO, HTVD, channel dominance \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Performance Boundaries}
+Reported representation advantages must be read with their boundaries. Four boundaries are especially important.
+
+\subsection{SNR Boundary}
+Low SNR can change representation ranking. Constellation and spectrogram details are blurred by noise. Raw I/Q becomes difficult to interpret. Aggregated frequency features, covariance matrices, multi-scale networks, or knowledge-guided features may become more stable. At medium and high SNR, richer representations can expose finer differences. This explains why no fixed ranking can be assigned to I/Q, PSD, spectrogram, and image-like inputs.
+
+\subsection{Channel and Synchronization Boundary}
+Channel fading, timing offset, sampling mismatch, CFO, and phase offset can be made visible by a representation. In AMC, these factors may be learned as shortcuts. In RFFI, they may dominate the true hardware fingerprint. The LoRa study showed that CFO compensation was needed for stable spectrogram-based RFFI \cite{shen2021lorajsac}. The channel-impact study showed that equalization can change the available fingerprint evidence \cite{alshawabka2020exposing}.
+
+\subsection{Sample and Complexity Boundary}
+More complex representations can expose more structure, but more samples and computation are often required. GAF images increase the input dimension. Graph construction adds conversion cost. Multi-view fusion increases model size. However, this cost can be justified under few-shot or high-accuracy requirements. DeepSIG and GAF-MAE show this point from the AMC side \cite{shi2024gafmae,qiu2024deepsig}. Spectrum Transformer shows that a representation can also reduce complexity if it is paired with a suitable architecture \cite{zhang2024spectrumtransformer}.
+
+\subsection{Deployment Boundary}
+Deployment changes the best representation. A cloud classifier may use high-resolution time-frequency images. A low-cost sensor may only transmit averaged FFT features. A real-time FPGA detector may need short I/Q windows. A secure RFFI system may require equalized or compensated features. Thus, representation selection is a system-level decision.
+
+\begin{figure*}[!t]
+\centering
+\fbox{\parbox{0.92\textwidth}{
+\vspace{0.25in}
+\centering
+Reserved drawing area for a task-representation-boundary decision map.\\
+Suggested content: task evidence on the left, candidate representations in the center, and boundary checks on the right.
+\vspace{0.25in}
+}}
+\caption{Reserved decision map for selecting wireless data representations under task and deployment boundaries.}
+\label{fig:decisionmap}
+\end{figure*}
+
+\section{Design Guidelines and Open Issues}
+Several guidelines can be drawn from the reviewed papers.
+
+First, the task evidence should be defined before the representation is selected. Energy-based tasks should not be forced to use full waveform detail. Fingerprint tasks should not expose channel variation more strongly than hardware impairment. Technology classification should preserve protocol-level time-frequency structure.
+
+Second, a representation should be paired with a compatible architecture. PSD segments are naturally matched with attention when long-range band dependence is important. Spectrograms and GAF images are matched with image models. Graph representations are useful only when the graph construction has physical meaning.
+
+Third, boundary reporting should be made explicit. SNR range, channel model, receiver type, observation length, sample size, and preprocessing latency should be reported together with accuracy. Otherwise, the superiority of a representation cannot be transferred to another system. A compact version of this selection logic can be summarized in Fig.~\ref{fig:decisionmap}.
+
+Open issues remain. A unified information measure for data representations is still missing. Most works compare representations by empirical accuracy. The amount of task-relevant information, nuisance information, and redundancy is rarely quantified. Multi-representation fusion is also mainly designed by experience. A more principled fusion rule is needed. Finally, dataset scale should be studied more carefully. The same representation may be sample-efficient in one task and data-hungry in another.
+
+\section{Conclusion}
+Wireless data representation is not a neutral preprocessing step. It determines what physical evidence is visible to a spectrum analysis model. The reviewed studies show that I/Q, PSD, covariance matrices, spectrograms, image-like encodings, graph structures, and statistical features each have clear advantages and clear limits. Spectrum sensing often benefits from energy and correlation representations. AMC benefits from amplitude-phase and multi-view representations. Wireless technology classification benefits from time-frequency and low-cost spectral summaries. RFFI benefits from representations that preserve hardware impairments while suppressing channel distortion. Therefore, the best representation is task- and boundary-dependent. A representation should be selected by asking what evidence is needed, what nuisance is exposed, and what deployment constraint must be satisfied.
+
+\bibliographystyle{IEEEtran}
+\bibliography{task_oriented_literature_screening/network_15refs}
+
+\end{document}
