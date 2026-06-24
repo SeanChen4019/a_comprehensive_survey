@@ -1,0 +1,203 @@
+我建议后面两张图不要再继续画“应用场景图”了。**Fig. 1 已经承担了总览和动机功能**，后面两张图应该分别承担：
+
+**Fig. 2：把“数据表示到底是什么、保留什么、丢掉什么”讲清楚。**
+**Fig. 3：把“同一个任务下为什么会出现性能差异和边界现象”讲清楚。**
+
+这样三张图就形成一个完整递进：
+
+```text
+Fig. 1：Why representation matters
+Fig. 2：What each representation preserves / suppresses
+Fig. 3：How to select representations under task and boundary conditions
+```
+
+你的论文主线本来就是：先说明 6G 频谱任务需要不同物理证据，再比较 I/Q、PSD、spectrogram、image/graph、statistical/knowledge 等表示如何暴露或压缩信息，最后讨论它们在 SNR、信道、同步、样本量、复杂度和部署条件下的性能边界。这个逻辑在你稿子里已经有了，只是图和章节可以再强化。
+
+---
+
+## 后面两张图的编排
+
+### Fig. 2 放在 Section III：数据表示分类与信息流失图
+
+这张图的作用是回答：
+
+> 不同 wireless data representations 是怎么从同一个 RF waveform 转换来的？它们分别保留了什么、压缩了什么、引入了什么代价？
+
+建议标题：
+
+**Fig. 2. Taxonomy of Wireless Data Representations and Their Information Transformation Effects**
+
+画法不要再做大流程图，而是做一个**分层树状图 + 信息保留/丢失标注**。
+
+结构可以是：
+
+```text
+Received RF waveform / I/Q samples
+          ↓
+┌──────────────┬──────────────┬──────────────┬──────────────┬──────────────┐
+│ Raw I/Q      │ FFT / PSD    │ Spectrogram  │ Image/Graph  │ Stat./Know.  │
+└──────────────┴──────────────┴──────────────┴──────────────┴──────────────┘
+          ↓              ↓              ↓              ↓              ↓
+Preserved evidence    Preserved evidence ...
+Compressed evidence   Compressed evidence ...
+Cost / limitation     Cost / limitation ...
+```
+
+每一类下面放 3 行：
+
+| 表示                      | Preserved                             | Suppressed / Compressed        | Main cost                              |
+| ----------------------- | ------------------------------------- | ------------------------------ | -------------------------------------- |
+| Raw I/Q                 | amplitude, phase, temporal order      | little intentionally removed   | noise/channel/CFO entangled            |
+| FFT / PSD               | energy, bandwidth, spectral shape     | phase, fine temporal evolution | FFT/PSD estimation                     |
+| Spectrogram             | time-frequency events, burst, chirp   | exact sample-level phase       | window/hop/synchronization sensitivity |
+| Image / Graph           | visual texture, relation, topology    | original order may distort     | mapping rule design                    |
+| Statistical / Knowledge | stable priors, periodicity, semantics | raw waveform details           | expert design / knowledge mismatch     |
+
+这张图相当于把你 Table I 视觉化。表格负责详细比较，Fig. 2 负责让读者直观看到：**representation is an information filter**。
+
+---
+
+### Fig. 3 放在 Section V 前后：任务-表示-边界选择图
+
+这张图的作用是回答：
+
+> 到底什么时候 I/Q 更好？什么时候 PSD 更好？什么时候 spectrogram 更好？什么时候需要 fusion 或 knowledge？
+
+建议标题：
+
+**Fig. 3. Task-Representation Matching and Performance Boundary Map**
+
+这张图可以画成一个**矩阵热力图 / 气泡图**，比流程图更适合。
+
+行是任务：
+
+```text
+Spectrum sensing
+AMC
+Signal / wireless technology classification
+RFFI
+```
+
+列是表示：
+
+```text
+Raw I/Q
+FFT / PSD
+Spectrogram
+Image / Graph
+Statistical / Knowledge
+Multi-view fusion
+```
+
+每个格子里不用写很多字，用符号表达适配关系：
+
+* 深色圆点：strong match
+* 浅色圆点：conditional match
+* 空心圆：weak match
+* 小警告符号：boundary-sensitive
+
+旁边再放一组 boundary factors：
+
+```text
+SNR
+Channel mismatch
+Synchronization
+Sample size
+Latency
+Computation
+Hardware feasibility
+Privacy / storage
+```
+
+例如你可以这样表达：
+
+| Task                      | Strong match examples                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------- |
+| Spectrum sensing          | PSD for occupancy, spectrogram for short events, I/Q for low-latency FPGA                         |
+| AMC                       | I/Q for waveform dynamics, image/graph for sample efficiency, knowledge for low-SNR/small-sample  |
+| Technology classification | spectrogram for protocol texture, I/Q for temporal preamble/frame structure, PSD for crowdsensing |
+| RFFI                      | spectrogram for chirp fingerprint, multi-view fusion for dispersed hardware traces                |
+
+这张图就是你整篇文章最有价值的“总结图”。它不是简单综述别人做了什么，而是在告诉读者：**representation selection should be task- and boundary-aware**。
+
+---
+
+## 章节结构我建议这样改
+
+你现在的结构是：
+
+```text
+I. Introduction
+II. Spectrum Analysis Tasks and Their Physical Evidence in 6G
+III. Analysis of Wireless Data Representations
+IV. Spectrum Analysis Functions and Representation Effects
+V. Challenges and Open Issues
+VI. Conclusion
+```
+
+这个结构基本是对的，但我建议把后半部分稍微拆清楚一点。可以改成：
+
+```text
+I. Introduction
+
+II. Spectrum Analysis Tasks and Task-Specific Physical Evidence in 6G
+   A. Spectrum sensing
+   B. AMC
+   C. Signal / wireless technology classification
+   D. RFFI
+
+III. Wireless Data Representations: Construction, Preserved Evidence, and Information Loss
+   A. Raw I/Q samples
+   B. Frequency-domain representations
+   C. Time-frequency representations
+   D. Image-like and graph representations
+   E. Statistical, cyclostationary, and knowledge-enhanced representations
+
+IV. Representation Effects Across Spectrum Analysis Functions
+   A. Spectrum sensing
+   B. AMC
+   C. Signal / wireless technology classification
+   D. RFFI
+
+V. Cross-Task Synthesis: Performance Boundaries and Representation Selection
+   A. Why no representation is universally optimal
+   B. Boundary factors: SNR, channel, synchronization, sample size, latency, hardware
+   C. Representation selection guidelines for 6G spectrum cognition
+
+VI. Open Issues and Future Research Directions
+
+VII. Conclusion
+```
+
+最重要的修改是新增一个 **Section V: Cross-Task Synthesis**。
+
+因为你现在的 Section IV 是按任务分别讲论文，Section V 直接进入 challenges，会让文章有一点“综述完了就结束”的感觉。中间应该加一个综合性章节，把四类任务的共性规律提炼出来。Fig. 3 就放在这个新 Section V 的开头或中间。
+
+---
+
+## 三张图之间的角色分工
+
+可以这样安排：
+
+| 图      | 位置           | 作用          | 读者看完应得到什么                  |
+| ------ | ------------ | ----------- | -------------------------- |
+| Fig. 1 | Introduction | 研究动机和总框架    | 为什么 representation matters |
+| Fig. 2 | Section III  | 数据表示分类和信息变换 | 每种表示保留/压缩了什么               |
+| Fig. 3 | Section V    | 任务-表示-边界综合图 | 什么时候该用哪种表示，边界在哪里           |
+
+这样三张图不会重复，而且层层递进。
+
+---
+
+## 我的建议重点
+
+你不要把后两张图都画成“漂亮的 6G 场景图”。审稿人更关心的是你有没有形成**综述框架**。所以后两张图应该尽量偏理论化、结构化：
+
+**Fig. 2 是 taxonomy figure。**
+**Fig. 3 是 synthesis / guideline figure。**
+
+这样你的文章就会从“列举不同输入格式的综述”提升成：
+
+> A representation-centered analytical framework for understanding spectrum analysis performance boundaries in 6G.
+
+这会比单纯堆论文、堆模型更像一篇高水平综述。
